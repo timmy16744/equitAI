@@ -1,0 +1,119 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --terminal-bg: #0a0a0a;
+    --terminal-surface: #141414;
+    --terminal-border: #2a2a2a;
+    --terminal-text: #e0e0e0;
+    --terminal-muted: #808080;
+  }
+
+  body {
+    @apply bg-terminal-bg text-terminal-text font-sans antialiased;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-terminal-bg;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-terminal-border rounded;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-terminal-muted;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-terminal-surface border border-terminal-border rounded-sm;
+  }
+
+  .btn {
+    @apply px-3 py-1.5 text-sm font-medium rounded-sm transition-colors;
+  }
+
+  .btn-primary {
+    @apply bg-accent-orange text-white hover:bg-accent-orange/90;
+  }
+
+  .btn-secondary {
+    @apply bg-terminal-border text-terminal-text hover:bg-terminal-muted/20;
+  }
+
+  .input {
+    @apply bg-terminal-bg border border-terminal-border rounded-sm px-3 py-2 text-sm
+           focus:outline-none focus:border-accent-orange transition-colors;
+  }
+
+  .label {
+    @apply text-xs text-terminal-muted uppercase tracking-wider;
+  }
+
+  .data-positive {
+    @apply text-accent-green;
+  }
+
+  .data-negative {
+    @apply text-accent-red;
+  }
+
+  .data-neutral {
+    @apply text-terminal-muted;
+  }
+
+  /* Bloomberg-style data table */
+  .data-table {
+    @apply w-full text-sm;
+  }
+
+  .data-table th {
+    @apply text-left text-xs text-terminal-muted uppercase tracking-wider py-2 px-3 border-b border-terminal-border;
+  }
+
+  .data-table td {
+    @apply py-2 px-3 border-b border-terminal-border font-mono;
+  }
+
+  .data-table tr:hover {
+    @apply bg-terminal-surface/50;
+  }
+
+  /* Status indicators */
+  .status-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+
+  .status-active {
+    @apply bg-accent-green animate-pulse;
+  }
+
+  .status-idle {
+    @apply bg-terminal-muted;
+  }
+
+  .status-error {
+    @apply bg-accent-red;
+  }
+}
+
+/* Recharts customization */
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: #2a2a2a;
+}
+
+.recharts-text {
+  fill: #808080;
+  font-size: 11px;
+}
