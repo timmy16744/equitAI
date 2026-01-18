@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import AgentPrediction
 from backend.settings import SettingsManager
-from backend.utils.anthropic_client import AnthropicClient, get_anthropic_client
+from backend.utils.llm_client import UnifiedLLMClient, LLMProvider
 from backend.utils.schemas import AgentOutput, Outlook, Timeframe, AgentForecast
 
 logger = structlog.get_logger()
@@ -77,7 +77,7 @@ class BaseAgent(ABC):
         self.db = db
         self.redis = redis_client
         self._settings: Optional[SettingsManager] = None
-        self._claude: Optional[AnthropicClient] = None
+        self._llm_client: Optional[UnifiedLLMClient] = None
         self._logger = logger.bind(agent_id=self.agent_id)
 
     @property
@@ -94,11 +94,11 @@ class BaseAgent(ABC):
         return self._settings
 
     @property
-    def claude(self) -> AnthropicClient:
-        """Get Claude client."""
-        if self._claude is None:
-            self._claude = get_anthropic_client()
-        return self._claude
+    def llm(self) -> UnifiedLLMClient:
+        """Get unified LLM client."""
+        if self._llm_client is None:
+            self._llm_client = UnifiedLLMClient(self.settings)
+        return self._llm_client
 
     async def is_enabled(self) -> bool:
         """Check if this agent is enabled in settings."""
@@ -108,8 +108,16 @@ class BaseAgent(ABC):
             default=True,
         )
 
+    async def get_provider(self) -> str:
+        """Get the LLM provider to use for this agent."""
+        return await self.settings.get(
+            f"{self.agent_id}_provider",
+            category="agent_config",
+            default="anthropic",
+        )
+
     async def get_model(self) -> str:
-        """Get the Claude model to use for this agent."""
+        """Get the LLM model to use for this agent."""
         return await self.settings.get(
             f"{self.agent_id}_model",
             category="agent_config",
@@ -228,26 +236,28 @@ Base your analysis only on the provided data."""
                     error="Failed to fetch required data",
                 )
 
-            # Build prompt and call Claude
+            # Build prompt and call LLM
             prompt = self.build_prompt(data)
+            provider = await self.get_provider()
             model = await self.get_model()
             max_tokens = await self.get_max_tokens()
 
-            self._logger.info("Calling Claude", model=model)
-            response = await self.claude.complete(
-                model=model,
-                system=self.get_system_prompt(),
+            self._logger.info("Calling LLM", provider=provider, model=model)
+            response = await self.llm.complete(
                 messages=[{"role": "user", "content": prompt}],
+                system=self.get_system_prompt(),
+                provider=provider,
+                model=model,
                 max_tokens=max_tokens,
             )
 
-            # Handle mock response
-            if response.get("is_mock"):
+            # Handle mock response (no API key configured)
+            if response.model == "mock":
                 self._logger.warning("Using mock response (no API key)")
                 output = self._create_mock_output()
             else:
                 # Parse response
-                output = self.parse_response(response["content"], data)
+                output = self.parse_response(response.content, data)
 
             # Cache the output
             await self._cache_output(output)

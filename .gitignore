@@ -91,3 +91,12 @@ Thumbs.db
 *.key
 credentials.json
 secrets.json
+
+# Celery
+celerybeat-schedule
+celerybeat-schedule-shm
+celerybeat-schedule-wal
+celerybeat.pid
+
+# Alembic
+alembic/versions/__pycache__/

@@ -3,13 +3,44 @@ from typing import Any
 
 DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
     "api_config": {
+        # LLM Provider API Keys
         "anthropic_api_key": {
             "value": "",
             "value_type": "string",
-            "description": "Anthropic API key for Claude access",
+            "description": "Anthropic API key for Claude models",
             "is_sensitive": True,
-            "validation_rules": {"required": False, "pattern": "^sk-ant-.*$"},
+            "validation_rules": {"required": False},
         },
+        "openai_api_key": {
+            "value": "",
+            "value_type": "string",
+            "description": "OpenAI API key for GPT models",
+            "is_sensitive": True,
+            "validation_rules": {"required": False},
+        },
+        "google_api_key": {
+            "value": "",
+            "value_type": "string",
+            "description": "Google API key for Gemini models",
+            "is_sensitive": True,
+            "validation_rules": {"required": False},
+        },
+        # Default LLM Settings
+        "default_llm_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "Default LLM provider (anthropic, openai, google)",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
+        "default_llm_model": {
+            "value": "claude-sonnet-4-5-20250929",
+            "value_type": "string",
+            "description": "Default LLM model ID",
+            "is_sensitive": False,
+            "validation_rules": None,
+        },
+        # Data Provider API Keys
         "alpha_vantage_api_key": {
             "value": "",
             "value_type": "string",
@@ -31,10 +62,25 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": True,
             "validation_rules": {"required": False},
         },
+        # Rate Limits
         "anthropic_rpm": {
             "value": "50",
             "value_type": "integer",
             "description": "Anthropic API requests per minute limit",
+            "is_sensitive": False,
+            "validation_rules": {"min": 1, "max": 1000},
+        },
+        "openai_rpm": {
+            "value": "60",
+            "value_type": "integer",
+            "description": "OpenAI API requests per minute limit",
+            "is_sensitive": False,
+            "validation_rules": {"min": 1, "max": 1000},
+        },
+        "google_rpm": {
+            "value": "60",
+            "value_type": "integer",
+            "description": "Google API requests per minute limit",
             "is_sensitive": False,
             "validation_rules": {"min": 1, "max": 1000},
         },
@@ -54,6 +100,7 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
     "agent_config": {
+        # Macro Agent
         "macro_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -61,10 +108,17 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "macro_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Macro Agent (anthropic, openai, google)",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "macro_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Macro Agent",
+            "description": "LLM model for Macro Agent",
             "is_sensitive": False,
             "validation_rules": None,
         },
@@ -73,7 +127,7 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "value_type": "integer",
             "description": "Max tokens for Macro Agent responses",
             "is_sensitive": False,
-            "validation_rules": {"min": 100, "max": 16000},
+            "validation_rules": {"min": 100, "max": 100000},
         },
         "macro_cache_ttl": {
             "value": "3600",
@@ -82,6 +136,7 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": {"min": 60, "max": 86400},
         },
+        # Geopolitical Agent
         "geopolitical_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -89,13 +144,21 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "geopolitical_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Geopolitical Agent",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "geopolitical_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Geopolitical Agent",
+            "description": "LLM model for Geopolitical Agent",
             "is_sensitive": False,
             "validation_rules": None,
         },
+        # Commodities Agent
         "commodities_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -103,13 +166,21 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "commodities_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Commodities Agent",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "commodities_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Commodities Agent",
+            "description": "LLM model for Commodities Agent",
             "is_sensitive": False,
             "validation_rules": None,
         },
+        # Sentiment Agent
         "sentiment_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -117,13 +188,21 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "sentiment_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Sentiment Agent",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "sentiment_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Sentiment Agent",
+            "description": "LLM model for Sentiment Agent",
             "is_sensitive": False,
             "validation_rules": None,
         },
+        # Fundamentals Agent
         "fundamentals_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -131,13 +210,21 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "fundamentals_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Fundamentals Agent",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "fundamentals_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Fundamentals Agent",
+            "description": "LLM model for Fundamentals Agent",
             "is_sensitive": False,
             "validation_rules": None,
         },
+        # Technical Agent
         "technical_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -145,13 +232,21 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "technical_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Technical Agent",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "technical_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Technical Agent",
+            "description": "LLM model for Technical Agent",
             "is_sensitive": False,
             "validation_rules": None,
         },
+        # Risk Agent
         "risk_enabled": {
             "value": "true",
             "value_type": "boolean",
@@ -159,17 +254,32 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "is_sensitive": False,
             "validation_rules": None,
         },
+        "risk_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Risk Agent",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
+        },
         "risk_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Risk Agent",
+            "description": "LLM model for Risk Agent",
             "is_sensitive": False,
             "validation_rules": None,
+        },
+        # Aggregation Engine
+        "aggregation_provider": {
+            "value": "anthropic",
+            "value_type": "string",
+            "description": "LLM provider for Aggregation Engine",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["anthropic", "openai", "google"]},
         },
         "aggregation_model": {
             "value": "claude-sonnet-4-5-20250929",
             "value_type": "string",
-            "description": "Claude model for Aggregation Engine",
+            "description": "LLM model for Aggregation Engine",
             "is_sensitive": False,
             "validation_rules": None,
         },
@@ -364,6 +474,99 @@ DEFAULT_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
             "description": "Redis max connections",
             "is_sensitive": False,
             "validation_rules": {"min": 1, "max": 500},
+        },
+    },
+    "trading": {
+        "alpaca_api_key": {
+            "value": "",
+            "value_type": "string",
+            "description": "Alpaca API key for trading",
+            "is_sensitive": True,
+            "validation_rules": {"required": False},
+        },
+        "alpaca_api_secret": {
+            "value": "",
+            "value_type": "string",
+            "description": "Alpaca API secret key",
+            "is_sensitive": True,
+            "validation_rules": {"required": False},
+        },
+        "alpaca_environment": {
+            "value": "paper",
+            "value_type": "string",
+            "description": "Alpaca trading environment (paper or live)",
+            "is_sensitive": False,
+            "validation_rules": {"enum": ["paper", "live"]},
+        },
+        "automation_enabled": {
+            "value": "false",
+            "value_type": "boolean",
+            "description": "Enable automated trading",
+            "is_sensitive": False,
+            "validation_rules": None,
+        },
+        "automation_schedule": {
+            "value": "30 9,15 * * 1-5",
+            "value_type": "string",
+            "description": "Cron schedule for automated trading (default: 9:30am and 3:30pm Mon-Fri)",
+            "is_sensitive": False,
+            "validation_rules": None,
+        },
+        "max_position_value": {
+            "value": "10000.0",
+            "value_type": "float",
+            "description": "Maximum value per position in USD",
+            "is_sensitive": False,
+            "validation_rules": {"min": 100, "max": 1000000},
+        },
+        "max_daily_trades": {
+            "value": "10",
+            "value_type": "integer",
+            "description": "Maximum number of trades per day",
+            "is_sensitive": False,
+            "validation_rules": {"min": 1, "max": 100},
+        },
+        "max_daily_loss": {
+            "value": "1000.0",
+            "value_type": "float",
+            "description": "Maximum daily loss before kill switch triggers (USD)",
+            "is_sensitive": False,
+            "validation_rules": {"min": 100, "max": 100000},
+        },
+        "max_daily_loss_pct": {
+            "value": "2.0",
+            "value_type": "float",
+            "description": "Maximum daily loss as percentage of portfolio",
+            "is_sensitive": False,
+            "validation_rules": {"min": 0.1, "max": 10},
+        },
+        "kill_switch_active": {
+            "value": "false",
+            "value_type": "boolean",
+            "description": "Emergency stop for all trading",
+            "is_sensitive": False,
+            "validation_rules": None,
+        },
+        "allowed_symbols": {
+            "value": "[]",
+            "value_type": "json",
+            "description": "List of allowed symbols for trading (empty = all allowed)",
+            "is_sensitive": False,
+            "validation_rules": None,
+        },
+        "require_order_approval": {
+            "value": "false",
+            "value_type": "boolean",
+            "description": "Require manual approval for orders",
+            "is_sensitive": False,
+            "validation_rules": None,
+        },
+        "require_approval_threshold": {
+            "value": "5000.0",
+            "value_type": "float",
+            "description": "Order value threshold above which approval is required (USD)",
+            "is_sensitive": False,
+            "validation_rules": {"min": 0},
         },
     },
 }

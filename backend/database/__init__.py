@@ -8,13 +8,36 @@ from backend.database.models import (
     AggregatedInsight,
     PerformanceMetric,
     AgentWeight,
+    # Alpha Generation Models
+    TradeSignal,
+    ExecutionOrder,
+    TradeOutcome,
+    AlternativeDataSignal,
+    MarketRegime,
+    EventCalendar,
+    CorrelationSnapshot,
+    LearningMetric,
+    # Broker Integration Models
+    BrokerOrder,
+    TradingSession,
+    DailyTradingStats,
+)
+from backend.database.auth_models import (
+    User,
+    Role,
+    AuditLog,
+    RefreshToken,
+    DEFAULT_ROLES,
 )
 
 __all__ = [
+    # Connection
     "get_db",
     "engine",
     "SessionLocal",
+    # Base
     "Base",
+    # Core Models
     "Setting",
     "SettingHistory",
     "AgentPrediction",
@@ -22,4 +45,23 @@ __all__ = [
     "AggregatedInsight",
     "PerformanceMetric",
     "AgentWeight",
+    # Alpha Generation Models
+    "TradeSignal",
+    "ExecutionOrder",
+    "TradeOutcome",
+    "AlternativeDataSignal",
+    "MarketRegime",
+    "EventCalendar",
+    "CorrelationSnapshot",
+    "LearningMetric",
+    # Broker Integration Models
+    "BrokerOrder",
+    "TradingSession",
+    "DailyTradingStats",
+    # Auth Models
+    "User",
+    "Role",
+    "AuditLog",
+    "RefreshToken",
+    "DEFAULT_ROLES",
 ]

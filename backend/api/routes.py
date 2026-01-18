@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
-from backend.database import get_db, AgentPrediction, AggregatedInsight, PerformanceMetric
+from backend.database import get_db, AgentPrediction, AggregatedInsight, PerformanceMetric, User
+from backend.api.auth_routes import get_current_active_user
 
 router = APIRouter()
 
@@ -14,6 +15,7 @@ router = APIRouter()
 @router.post("/analyze")
 async def trigger_analysis(
     agents: Optional[list[str]] = None,
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Trigger full analysis from all enabled agents."""
@@ -28,6 +30,7 @@ async def trigger_analysis(
 @router.get("/agents/{agent_id}/latest")
 async def get_latest_agent_output(
     agent_id: str,
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get the latest output from a specific agent."""
@@ -60,6 +63,7 @@ async def get_agent_history(
     agent_id: str,
     limit: int = Query(default=10, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get historical predictions from a specific agent."""
@@ -91,6 +95,7 @@ async def get_agent_history(
 
 @router.get("/insights/latest")
 async def get_latest_insights(
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get the latest aggregated insights."""
@@ -122,6 +127,7 @@ async def get_latest_insights(
 async def get_agent_performance(
     agent_id: str,
     days: int = Query(default=30, ge=1, le=365),
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get performance metrics for a specific agent."""
@@ -169,6 +175,7 @@ async def get_agent_performance(
 @router.post("/agents/{agent_id}/run")
 async def run_specific_agent(
     agent_id: str,
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Manually trigger a specific agent to run."""

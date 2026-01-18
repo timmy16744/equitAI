@@ -50,6 +50,7 @@ class ConnectionManager:
 # Global connection managers
 updates_manager = ConnectionManager()
 settings_manager = ConnectionManager()
+trading_manager = ConnectionManager()
 
 
 @router.websocket("/updates")
@@ -108,4 +109,64 @@ async def broadcast_settings_change(category: str, key: str, value: str) -> None
         "category": category,
         "key": key,
         "value": value,
+    })
+
+
+@router.websocket("/trading")
+async def websocket_trading(websocket: WebSocket) -> None:
+    """WebSocket endpoint for real-time trading updates."""
+    await trading_manager.connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            message = json.loads(data)
+
+            if message.get("type") == "subscribe":
+                await trading_manager.send_personal(
+                    websocket,
+                    {"type": "subscribed", "channel": "trading"}
+                )
+            elif message.get("type") == "ping":
+                await trading_manager.send_personal(websocket, {"type": "pong"})
+
+    except WebSocketDisconnect:
+        trading_manager.disconnect(websocket)
+
+
+async def broadcast_order_update(order_id: str, status: str, data: dict) -> None:
+    """Broadcast order status update to all connected clients."""
+    await trading_manager.broadcast({
+        "type": "order_update",
+        "order_id": order_id,
+        "status": status,
+        "data": data,
+    })
+
+
+async def broadcast_position_update(symbol: str, data: dict) -> None:
+    """Broadcast position update to all connected clients."""
+    await trading_manager.broadcast({
+        "type": "position_update",
+        "symbol": symbol,
+        "data": data,
+    })
+
+
+async def broadcast_trading_session_update(session_id: str, status: str, data: dict) -> None:
+    """Broadcast trading session update to all connected clients."""
+    await trading_manager.broadcast({
+        "type": "session_update",
+        "session_id": session_id,
+        "status": status,
+        "data": data,
+    })
+
+
+async def broadcast_safety_alert(alert_type: str, message: str, data: dict) -> None:
+    """Broadcast safety alert to all connected clients."""
+    await trading_manager.broadcast({
+        "type": "safety_alert",
+        "alert_type": alert_type,
+        "message": message,
+        "data": data,
     })

@@ -5,11 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
+from backend.database import get_db, User
 from backend.settings import SettingsManager, SettingsValidator
 from backend.api.websocket import broadcast_settings_change
+from backend.api.auth_routes import get_current_active_user, require_admin
+from backend.utils.llm_client import get_all_models, LLMProvider, AVAILABLE_MODELS
+from backend.utils.env_manager import set_env_value, get_env_var_name, ensure_env_file_exists
 
 router = APIRouter()
+
+# Ensure .env file exists on module load
+ensure_env_file_exists()
 
 
 class SettingCreate(BaseModel):
@@ -41,6 +47,7 @@ class SettingsImport(BaseModel):
 @router.get("")
 async def get_all_settings(
     category: Optional[str] = Query(None, description="Filter by category"),
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get all settings, optionally filtered by category."""
@@ -50,7 +57,9 @@ async def get_all_settings(
 
 
 @router.get("/categories")
-async def get_categories() -> dict:
+async def get_categories(
+    user: User = Depends(get_current_active_user),
+) -> dict:
     """Get list of valid setting categories."""
     return {
         "categories": [
@@ -61,13 +70,80 @@ async def get_categories() -> dict:
             {"id": "performance", "name": "Performance & Cost", "description": "Token budgets and alerts"},
             {"id": "ui_preferences", "name": "UI Preferences", "description": "Dashboard appearance settings"},
             {"id": "system", "name": "System Configuration", "description": "Logging and system settings"},
+            {"id": "trading", "name": "Trading", "description": "Automated trading and broker settings"},
         ]
     }
+
+
+# LLM Provider endpoints - must be before /{category} to avoid route conflict
+@router.get("/llm/providers")
+async def get_llm_providers(
+    user: User = Depends(get_current_active_user),
+) -> dict:
+    """Get list of available LLM providers."""
+    providers = [
+        {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "description": "Claude AI models - Opus, Sonnet, and Haiku",
+            "api_key_setting": "anthropic_api_key",
+        },
+        {
+            "id": "openai",
+            "name": "OpenAI",
+            "description": "GPT models - GPT-4.1, o3, o4-mini",
+            "api_key_setting": "openai_api_key",
+        },
+        {
+            "id": "google",
+            "name": "Google",
+            "description": "Gemini models - 2.5 Pro, 2.5 Flash, 2.0 Flash",
+            "api_key_setting": "google_api_key",
+        },
+    ]
+    return {"providers": providers}
+
+
+@router.get("/llm/models")
+async def get_llm_models(
+    provider: Optional[str] = Query(None, description="Filter by provider"),
+    user: User = Depends(get_current_active_user),
+) -> dict:
+    """Get available LLM models, optionally filtered by provider."""
+    all_models = get_all_models()
+
+    if provider:
+        if provider not in all_models:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid provider: {provider}. Valid providers: {list(all_models.keys())}"
+            )
+        return {"provider": provider, "models": all_models[provider]}
+
+    return {"models": all_models}
+
+
+@router.get("/llm/models/{provider}")
+async def get_provider_models(
+    provider: str,
+    user: User = Depends(get_current_active_user),
+) -> dict:
+    """Get all models for a specific provider."""
+    all_models = get_all_models()
+
+    if provider not in all_models:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid provider: {provider}. Valid providers: {list(all_models.keys())}"
+        )
+
+    return {"provider": provider, "models": all_models[provider]}
 
 
 @router.get("/{category}")
 async def get_category_settings(
     category: str,
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get all settings in a category."""
@@ -83,6 +159,7 @@ async def get_category_settings(
 async def get_setting(
     category: str,
     key: str,
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get a specific setting."""
@@ -115,6 +192,7 @@ async def get_setting(
 @router.post("")
 async def create_setting(
     setting: SettingCreate,
+    admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Create a new setting."""
@@ -156,6 +234,7 @@ async def update_setting(
     category: str,
     key: str,
     update: SettingUpdate,
+    admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Update an existing setting."""
@@ -186,6 +265,10 @@ async def update_setting(
             updated_by="api",
         )
 
+        # Sync API keys to .env file
+        if get_env_var_name(key):
+            set_env_value(key, str(update.value) if update.value else "")
+
         # Broadcast change via WebSocket
         await broadcast_settings_change(category, key, str(update.value))
 
@@ -193,6 +276,7 @@ async def update_setting(
             "status": "updated",
             "category": result.category,
             "key": result.key,
+            "synced_to_env": get_env_var_name(key) is not None,
         }
 
     except ValueError as e:
@@ -203,6 +287,7 @@ async def update_setting(
 async def delete_setting(
     category: str,
     key: str,
+    admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Delete a setting."""
@@ -229,6 +314,7 @@ async def get_settings_history(
     category: Optional[str] = Query(None),
     key: Optional[str] = Query(None),
     limit: int = Query(default=100, ge=1, le=1000),
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Get settings change history."""
@@ -240,6 +326,7 @@ async def get_settings_history(
 @router.post("/import")
 async def import_settings(
     data: SettingsImport,
+    admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Import settings from JSON."""
@@ -255,6 +342,7 @@ async def import_settings(
 @router.get("/export")
 async def export_settings(
     include_sensitive: bool = Query(default=False),
+    admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Export all settings as JSON."""
@@ -267,6 +355,7 @@ async def export_settings(
 async def reset_settings(
     category: Optional[str] = Query(None, description="Category to reset (None = all)"),
     confirm: bool = Query(False, description="Must be true to confirm reset"),
+    admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Reset settings to defaults."""

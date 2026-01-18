@@ -156,6 +156,7 @@ class SettingsValidator:
             "performance",
             "ui_preferences",
             "system",
+            "trading",
         }
         return category in valid_categories
 

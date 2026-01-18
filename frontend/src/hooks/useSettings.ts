@@ -95,7 +95,7 @@ export function useResetSettings() {
 
   return useMutation({
     mutationFn: (category?: string) => resetSettings(category),
-    onSuccess: (data, category) => {
+    onSuccess: (data, _category) => {
       queryClient.invalidateQueries({ queryKey: ['settings'] })
       toast.success(`Reset ${data.count} settings to defaults`)
     },

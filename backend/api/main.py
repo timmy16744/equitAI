@@ -1,9 +1,11 @@
 """FastAPI application entry point."""
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncGenerator
 
 import structlog
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -11,7 +13,15 @@ from fastapi.responses import JSONResponse
 from backend.api.routes import router as api_router
 from backend.api.settings_routes import router as settings_router
 from backend.api.websocket import router as ws_router
+from backend.api.auth_routes import router as auth_router
+from backend.api.health_routes import router as health_router
+from backend.api.trading_routes import router as trading_router
 from backend.utils.logging import setup_logging
+from backend.utils.env_manager import ensure_env_file_exists, ENV_FILE_PATH
+
+# Load environment variables from .env file
+ensure_env_file_exists()
+load_dotenv(ENV_FILE_PATH)
 
 # Setup structured logging
 setup_logging()
@@ -53,16 +63,6 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
     )
 
 
-@app.get("/health")
-async def health_check() -> dict:
-    """Health check endpoint."""
-    return {
-        "status": "healthy",
-        "service": "equities-ai",
-        "version": "1.0.0",
-    }
-
-
 @app.get("/")
 async def root() -> dict:
     """Root endpoint."""
@@ -74,6 +74,9 @@ async def root() -> dict:
 
 
 # Include routers
+app.include_router(health_router, tags=["health"])
+app.include_router(auth_router, prefix="/api/auth", tags=["authentication"])
 app.include_router(api_router, prefix="/api", tags=["analysis"])
 app.include_router(settings_router, prefix="/api/settings", tags=["settings"])
+app.include_router(trading_router, prefix="/api/trading", tags=["trading"])
 app.include_router(ws_router, prefix="/ws", tags=["websocket"])
